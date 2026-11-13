@@ -2,25 +2,68 @@
 
 import { FormEvent, useState, useEffect } from "react";
 
-type BookingFormProps = { initialService?: string; variant?: "full" | "contact" };
+export type ServiceOption = { title: string; slug: string };
 
-export function BookingForm({ initialService = "", variant = "full" }: BookingFormProps) {
+type BookingFormProps = {
+  initialService?: string;
+  variant?: "full" | "contact";
+  services?: ServiceOption[];
+};
+
+const DEFAULT_FALLBACK_SERVICES: ServiceOption[] = [
+  { title: "Full Home Cleaning", slug: "full-home-cleaning" },
+  { title: "Bathroom Cleaning", slug: "bathroom-cleaning" },
+  { title: "Kitchen Cleaning", slug: "kitchen-cleaning" },
+  { title: "Sofa Cleaning", slug: "sofa-cleaning" },
+  { title: "Mattress Cleaning", slug: "mattress-cleaning" },
+  { title: "Office Cleaning", slug: "office-cleaning" },
+  { title: "Meeting Room Cleaning", slug: "meeting-room-cleaning" },
+  { title: "Balcony Cleaning", slug: "balcony-cleaning" },
+  { title: "Gas Stove Cleaning", slug: "gas-stove-cleaning" },
+  { title: "Exhaust Fan Cleaning", slug: "exhaust-fan-cleaning" },
+  { title: "Ceiling Fan Cleaning", slug: "ceiling-fan-cleaning" },
+  { title: "Window & Slider Cleaning", slug: "window-and-slider-cleaning" },
+  { title: "Garden Cleaning", slug: "garden-cleaning" },
+  { title: "Appliance Cleaning", slug: "appliance-cleaning" },
+];
+
+export function BookingForm({ initialService = "", variant = "full", services = [] }: BookingFormProps) {
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(initialService);
-  const [servicesList, setServicesList] = useState<{title: string, slug: string}[]>([]);
+  const [servicesList, setServicesList] = useState<ServiceOption[]>(() => {
+    return services && services.length > 0 ? services : DEFAULT_FALLBACK_SERVICES;
+  });
   const isContact = variant === "contact";
 
   useEffect(() => {
-    fetch('/api/admin/services')
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          setServicesList(data);
-        }
-      })
-      .catch(err => console.error("Failed to load services", err));
-  }, []);
+    if (services && services.length > 0) {
+      setServicesList(services);
+    } else {
+      fetch('/api/services')
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data) && data.length > 0) {
+            setServicesList(data);
+          }
+        })
+        .catch(err => console.error("Failed to load services", err));
+    }
+  }, [services]);
+
+  useEffect(() => {
+    if (initialService && servicesList.length > 0) {
+      const match = servicesList.find(
+        s => s.title.toLowerCase() === initialService.toLowerCase() ||
+             s.slug.toLowerCase() === initialService.toLowerCase()
+      );
+      if (match) {
+        setSelected(match.title);
+      } else {
+        setSelected(initialService);
+      }
+    }
+  }, [initialService, servicesList]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
