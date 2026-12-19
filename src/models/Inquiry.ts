@@ -9,6 +9,8 @@ export interface IInquiry extends Document {
   propertyInfo: string;
   additionalInfo: string;
   address: string;
+  source?: string;
+  whatsappDraft?: string;
   createdAt: Date;
 }
 
@@ -21,6 +23,8 @@ const InquirySchema = new Schema<IInquiry>({
   propertyInfo: { type: String },
   additionalInfo: { type: String },
   address: { type: String },
+  source: { type: String, default: 'booking-form' },
+  whatsappDraft: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },
 });
 

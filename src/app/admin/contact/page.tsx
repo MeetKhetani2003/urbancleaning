@@ -78,8 +78,9 @@ export default function AdminContactPage() {
             <input type="text" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="mt-1 w-full border border-gray-300 p-2 rounded" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">WhatsApp</label>
-            <input type="text" value={formData.whatsapp} onChange={e => setFormData({...formData, whatsapp: e.target.value})} className="mt-1 w-full border border-gray-300 p-2 rounded" />
+            <label className="block text-sm font-medium text-gray-700">WhatsApp Booking Number</label>
+            <input type="text" value={formData.whatsapp} onChange={e => setFormData({...formData, whatsapp: e.target.value})} placeholder="e.g. 7366910851" className="mt-1 w-full border border-gray-300 p-2 rounded" />
+            <p className="text-xs text-gray-500 mt-1">10-digit Indian numbers automatically format to +91 for wa.me redirects (default: 7366910851).</p>
           </div>
           <div className="col-span-2">
             <label className="block text-sm font-medium text-gray-700">Email</label>

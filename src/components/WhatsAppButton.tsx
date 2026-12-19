@@ -1,17 +1,26 @@
 import React from 'react';
 import { connectDB } from '@/lib/db';
 import { Contact } from '@/models/Contact';
+import { buildWhatsappUrl, DEFAULT_WHATSAPP_NUMBER } from '@/lib/whatsapp';
 
 export async function WhatsAppButton() {
-  await connectDB();
-  const contact = await Contact.findOne({}).lean();
-  const whatsappNumber = contact?.whatsapp;
+  let whatsappNumber = DEFAULT_WHATSAPP_NUMBER;
+  try {
+    await connectDB();
+    const contact = await Contact.findOne({}).lean();
+    if (contact?.whatsapp) {
+      whatsappNumber = contact.whatsapp;
+    }
+  } catch {
+    // Fallback to default WhatsApp number
+  }
 
-  if (!whatsappNumber) return null;
+  const defaultGreeting =
+    "Hello Urban Shine Cleaning! 👋 I would like to inquire about your cleaning services.";
 
   return (
     <a
-      href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`}
+      href={buildWhatsappUrl(whatsappNumber, defaultGreeting)}
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float-btn"

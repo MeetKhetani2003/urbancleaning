@@ -11,6 +11,7 @@ export interface IService extends Document {
   whatWeCleanImages: string[];
   benefit: string;
   price?: string;
+  whatsappDraft?: string;
 }
 
 const ServiceSchema = new Schema<IService>({
@@ -24,6 +25,7 @@ const ServiceSchema = new Schema<IService>({
   whatWeCleanImages: [{ type: String }],
   benefit: { type: String, required: true },
   price: { type: String, default: '' },
+  whatsappDraft: { type: String, default: '' },
 });
 
 export const Service = mongoose.models.Service || mongoose.model<IService>('Service', ServiceSchema);

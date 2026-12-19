@@ -8,6 +8,7 @@ export interface IPackage extends Document {
   image: string;
   included: string[];
   price?: string;
+  whatsappDraft?: string;
 }
 
 const PackageSchema = new Schema<IPackage>({
@@ -18,6 +19,7 @@ const PackageSchema = new Schema<IPackage>({
   image: { type: String, required: true },
   included: [{ type: String }],
   price: { type: String, default: '' },
+  whatsappDraft: { type: String, default: '' },
 });
 
 export const Package = mongoose.models.Package || mongoose.model<IPackage>('Package', PackageSchema);

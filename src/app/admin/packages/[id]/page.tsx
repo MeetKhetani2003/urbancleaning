@@ -9,7 +9,7 @@ export default function PackageFormPage({ params }: { params: Promise<{ id: stri
   const router = useRouter();
   
   const [formData, setFormData] = useState({
-    slug: '', title: '', description: '', rooms: '', image: '', included: [] as string[], price: ''
+    slug: '', title: '', description: '', rooms: '', image: '', included: [] as string[], price: '', whatsappDraft: ''
   });
   
   const [loading, setLoading] = useState(!isNew);
@@ -113,6 +113,12 @@ export default function PackageFormPage({ params }: { params: Promise<{ id: stri
         <div>
           <label className="block text-sm font-medium text-gray-700">Included Items (one per line)</label>
           <textarea required value={includedText} onChange={e => setIncludedText(e.target.value)} className="mt-1 w-full border border-gray-300 p-2 rounded" rows={6}></textarea>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Personalized WhatsApp Booking Draft (optional)</label>
+          <p className="text-xs text-gray-500 mb-1">Supports {'{{service}}'}, {'{{price}}'}, {'{{name}}'}, {'{{phone}}'}, {'{{email}}'}, {'{{address}}'}, {'{{notes}}'}.</p>
+          <textarea value={formData.whatsappDraft || ''} onChange={e => setFormData({...formData, whatsappDraft: e.target.value})} className="mt-1 w-full border border-gray-300 p-2 rounded font-mono text-sm" rows={5}></textarea>
         </div>
 
         <button type="submit" disabled={saving} className="bg-[#0c5f50] text-white px-6 py-2 rounded hover:bg-[#09473c]">

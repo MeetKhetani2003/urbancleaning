@@ -9,6 +9,7 @@ export type Service = {
   whatWeCleanImages?: string[];
   benefit: string;
   price?: string;
+  whatsappDraft?: string;
 };
 
 const services: Service[] = [

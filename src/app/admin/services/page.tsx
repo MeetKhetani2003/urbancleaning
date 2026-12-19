@@ -9,6 +9,7 @@ type Service = {
   category: string;
   slug: string;
   price?: string;
+  whatsappDraft?: string;
 };
 
 export default function AdminServicesPage() {
@@ -51,6 +52,7 @@ export default function AdminServicesPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Slug</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">WhatsApp Draft</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
               </tr>
             </thead>
@@ -61,6 +63,17 @@ export default function AdminServicesPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{service.category}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{service.slug}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{service.price || '-'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    {service.whatsappDraft?.trim() ? (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                        Custom Draft
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                        Smart Default
+                      </span>
+                    )}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <Link href={`/admin/services/${service._id}`} className="text-[#0c5f50] hover:text-[#09473c] mr-4">
                       Edit

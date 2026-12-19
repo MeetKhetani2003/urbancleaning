@@ -1,65 +1,128 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { Inquiry } from '@/models/Inquiry';
+import { Service } from '@/models/Service';
+import { Package } from '@/models/Package';
+import { Contact } from '@/models/Contact';
+import { buildWhatsappMessage, buildWhatsappUrl, formatWhatsappNumber } from '@/lib/whatsapp';
 import nodemailer from 'nodemailer';
 
 export async function POST(request: Request) {
   try {
     const data = await request.json();
-    
-    // Connect to database and save inquiry
     await connectDB();
-    const inquiry = await Inquiry.create({
+
+    const serviceName = String(data.service || '').trim();
+    const cleanServiceSlug = serviceName.replace(/\s+Package$/i, '').trim();
+
+    const [serviceDoc, packageDoc, contactDoc] = await Promise.all([
+      Service.findOne({
+        $or: [{ title: serviceName }, { slug: serviceName }],
+      }).lean(),
+      Package.findOne({
+        $or: [{ title: cleanServiceSlug }, { title: serviceName }, { slug: cleanServiceSlug }],
+      }).lean(),
+      Contact.findOne({}).lean(),
+    ]);
+
+    const serviceMeta = serviceDoc
+      ? {
+          title: serviceDoc.title,
+          slug: serviceDoc.slug,
+          category: serviceDoc.category,
+          price: serviceDoc.price,
+          whatWeClean: serviceDoc.whatWeClean,
+          whatsappDraft: serviceDoc.whatsappDraft,
+        }
+      : packageDoc
+      ? {
+          title: serviceName,
+          slug: packageDoc.slug,
+          category: 'Home Cleaning Package',
+          price: packageDoc.price,
+          whatWeClean: packageDoc.included,
+          whatsappDraft: packageDoc.whatsappDraft,
+        }
+      : { title: serviceName };
+
+    const whatsappMessage = buildWhatsappMessage(serviceMeta, {
+      service: serviceName,
+      price: serviceMeta.price,
       name: data.name,
-      email: data.email,
       phone: data.phone,
-      service: data.service,
-      date: new Date().toLocaleDateString(), // Or if they provide a date in the form
+      email: data.email,
+      property: data.property,
+      bhk: data.bhk,
+      date: data.date,
       address: data.address,
-      additionalInfo: data.additionalInfo || '',
+      notes: data.additionalInfo,
     });
 
-    // Send email using nodemailer
-    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-      try {
-        // Create transporter (assuming Gmail for example, they can adjust host/port if needed)
-        // If they use app passwords, it works seamlessly with Gmail
-        const transporter = nodemailer.createTransport({
-          service: 'gmail', // You can also use host: 'smtp.gmail.com', port: 465
-          auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-          },
-        });
+    const whatsappNumber = formatWhatsappNumber(contactDoc?.whatsapp);
+    const whatsappUrl = buildWhatsappUrl(whatsappNumber, whatsappMessage);
 
-        const mailOptions = {
-          from: process.env.EMAIL_USER,
-          to: process.env.EMAIL_USER, // Send to themselves (admin)
-          subject: `New Service Inquiry: ${data.service}`,
-          text: `
-You have received a new inquiry for ${data.service}.
+    const propertyInfo =
+      [data.property, data.bhk].filter(Boolean).join(' • ') ||
+      (packageDoc ? packageDoc.rooms : '');
 
-Name: ${data.name}
-Phone: ${data.phone}
-Email: ${data.email || 'N/A'}
-Address: ${data.address}
-Service: ${data.service}
+    const inquiry = await Inquiry.create({
+      name: data.name,
+      email: data.email || '',
+      phone: data.phone,
+      service: serviceName,
+      date: data.date || new Date().toLocaleDateString(),
+      propertyInfo,
+      address: data.address || '',
+      additionalInfo: data.additionalInfo || '',
+      source: data.source || 'service-modal',
+      whatsappDraft: whatsappMessage,
+    });
 
-Additional Info: ${data.additionalInfo || 'None'}
-          `,
-        };
+    const emailUser = process.env.EMAIL_USER || process.env.SMTP_USER;
+    const emailPass = process.env.EMAIL_PASS || process.env.SMTP_PASS;
 
-        await transporter.sendMail(mailOptions);
-        console.log("Email sent successfully");
-      } catch (emailError) {
-        console.error("Failed to send email:", emailError);
-        // We don't fail the whole request if email fails, but we could.
-      }
-    } else {
-      console.warn("EMAIL_USER or EMAIL_PASS not set in .env.local, skipping email.");
+    if (emailUser && emailPass) {
+      after(async () => {
+        try {
+          const transporter = nodemailer.createTransport({
+            host: process.env.SMTP_HOST || 'smtp.gmail.com',
+            port: Number(process.env.SMTP_PORT || 465),
+            secure: process.env.SMTP_SECURE !== 'false',
+            auth: {
+              user: emailUser,
+              pass: emailPass,
+            },
+          });
+
+          await transporter.sendMail({
+            from: emailUser,
+            to: emailUser,
+            subject: `New Service Inquiry: ${serviceName}`,
+            text: `You have received a new inquiry for ${serviceName}.\n\nName: ${data.name}\nPhone: ${data.phone}\nEmail: ${data.email || 'N/A'}\nAddress: ${data.address}\n\nAdditional Info: ${data.additionalInfo || 'None'}\n\nDrafted WhatsApp Message:\n${whatsappMessage}`,
+          });
+        } catch (emailError: unknown) {
+          const err = emailError as { code?: string; message?: string };
+          if (err?.code === 'EAUTH') {
+            console.warn(
+              'Email notification skipped: SMTP credentials in .env were rejected by Gmail (update SMTP_PASS with a valid Gmail App Password to enable email alerts).'
+            );
+          } else {
+            console.warn('Email notification failed:', err?.message || emailError);
+          }
+        }
+      });
     }
 
-    return NextResponse.json({ success: true, inquiry }, { status: 201 });
+    return NextResponse.json(
+      {
+        success: true,
+        inquiry,
+        whatsappUrl,
+        whatsappMessage,
+        whatsappNumber,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('Error in service inquiry:', error);
     return NextResponse.json({ error: 'Failed to submit inquiry' }, { status: 500 });

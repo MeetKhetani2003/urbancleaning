@@ -8,6 +8,8 @@ import { connectDB } from "@/lib/db";
 import { Service } from "@/models/Service";
 import { Package } from "@/models/Package";
 import { BeforeAfter } from "@/models/Gallery";
+import { Contact } from "@/models/Contact";
+import { DEFAULT_WHATSAPP_NUMBER } from "@/lib/whatsapp";
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +52,9 @@ export default async function HomePage() {
     after: `/api/images/${c.after}`
   }));
 
+  const contactData = await Contact.findOne({}).lean();
+  const whatsappNumber = contactData?.whatsapp || DEFAULT_WHATSAPP_NUMBER;
+
   const featured = services.slice(0, 8);
   const specialised = services.filter((service) => service.category === "Specialised Cleaning" || service.slug === "window-cleaning" || service.slug === "balcony-cleaning" || service.slug === "garden-cleaning");
   return (
@@ -73,7 +78,7 @@ export default async function HomePage() {
       <section className="section shell services-home-section">
         <div className="section-heading split-heading"><div><p className="eyebrow">Our cleaning services</p><h2>Whatever Needs Cleaning,<br /><em>We&apos;ve Got It Covered.</em></h2></div><div><p>From bathrooms and kitchens to sofas, mattresses, windows, balconies and complete homes — Urban Shine Cleaning brings professional cleaning to your doorstep.</p><Link href="/services" className="text-link">Explore all services <span aria-hidden>→</span></Link></div></div>
         <div className="service-grid">
-          {featured.map((service, index) => <ServiceCard key={service.slug} service={service} priority={index < 3} />)}
+          {featured.map((service, index) => <ServiceCard key={service.slug} service={service} priority={index < 3} whatsappNumber={whatsappNumber} />)}
         </div>
       </section>
 

@@ -8,7 +8,12 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     await connectDB();
-    const services = await Service.find({}, 'title slug category').sort({ title: 1 }).lean();
+    const services = await Service.find(
+      {},
+      'title slug category price whatWeClean whatsappDraft'
+    )
+      .sort({ title: 1 })
+      .lean();
     if (services && services.length > 0) {
       return NextResponse.json(services);
     }
@@ -16,12 +21,13 @@ export async function GET() {
     console.error('Failed to fetch services from DB, falling back to static list:', error);
   }
 
-  // Fallback to static services data if DB query fails or returns empty
-  const fallback = defaultServices.map(s => ({
+  const fallback = defaultServices.map((s) => ({
     title: s.title,
     slug: s.slug,
-    category: s.category
+    category: s.category,
+    price: s.price || '',
+    whatWeClean: s.whatWeClean || [],
+    whatsappDraft: '',
   }));
   return NextResponse.json(fallback);
 }
-
